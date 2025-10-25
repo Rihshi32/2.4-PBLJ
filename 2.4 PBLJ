@@ -1,0 +1,187 @@
+import java.sql.*;
+import java.util.*;
+
+class Product {
+    private int id;
+    private String name;
+    private double price;
+    public Product() {}
+    public Product(int id, String name, double price) { this.id = id; this.name = name; this.price = price; }
+    public int getId() { return id; }
+    public String getName() { return name; }
+    public double getPrice() { return price; }
+    public void setId(int id) { this.id = id; }
+    public void setName(String name) { this.name = name; }
+    public void setPrice(double price) { this.price = price; }
+    public String toString() { return id + " | " + name + " | " + price; }
+}
+
+class Student {
+    private int id;
+    private String name;
+    private int age;
+    public Student() {}
+    public Student(int id, String name, int age) { this.id = id; this.name = name; this.age = age; }
+    public int getId() { return id; }
+    public String getName() { return name; }
+    public int getAge() { return age; }
+    public void setId(int id) { this.id = id; }
+    public void setName(String name) { this.name = name; }
+    public void setAge(int age) { this.age = age; }
+    public String toString() { return id + " | " + name + " | " + age; }
+}
+
+class DBConnection {
+    private static final String URL = "jdbc:mysql://localhost:3306/school_db";
+    private static final String USER = "root";
+    private static final String PASS = "password";
+    public static Connection getConnection() throws SQLException { return DriverManager.getConnection(URL, USER, PASS); }
+}
+
+class ProductDAO {
+    public void addProduct(Product p) throws SQLException {
+        String sql = "INSERT INTO Product (name, price) VALUES (?, ?)";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, p.getName());
+            ps.setDouble(2, p.getPrice());
+            ps.executeUpdate();
+        }
+    }
+    public void updateProduct(Product p) throws SQLException {
+        String sql = "UPDATE Product SET name=?, price=? WHERE id=?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, p.getName());
+            ps.setDouble(2, p.getPrice());
+            ps.setInt(3, p.getId());
+            ps.executeUpdate();
+        }
+    }
+    public void deleteProduct(int id) throws SQLException {
+        String sql = "DELETE FROM Product WHERE id=?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            ps.executeUpdate();
+        }
+    }
+    public List<Product> getAllProducts() throws SQLException {
+        List<Product> list = new ArrayList<>();
+        String sql = "SELECT * FROM Product";
+        try (Connection conn = DBConnection.getConnection();
+             Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            while (rs.next()) {
+                list.add(new Product(rs.getInt("id"), rs.getString("name"), rs.getDouble("price")));
+            }
+        }
+        return list;
+    }
+}
+
+class StudentDAO {
+    public void addStudent(Student s) throws SQLException {
+        String sql = "INSERT INTO Student (name, age) VALUES (?, ?)";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, s.getName());
+            ps.setInt(2, s.getAge());
+            ps.executeUpdate();
+        }
+    }
+    public void updateStudent(Student s) throws SQLException {
+        String sql = "UPDATE Student SET name=?, age=? WHERE id=?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, s.getName());
+            ps.setInt(2, s.getAge());
+            ps.setInt(3, s.getId());
+            ps.executeUpdate();
+        }
+    }
+    public void deleteStudent(int id) throws SQLException {
+        String sql = "DELETE FROM Student WHERE id=?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            ps.executeUpdate();
+        }
+    }
+    public List<Student> getAllStudents() throws SQLException {
+        List<Student> list = new ArrayList<>();
+        String sql = "SELECT * FROM Student";
+        try (Connection conn = DBConnection.getConnection();
+             Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            while (rs.next()) {
+                list.add(new Student(rs.getInt("id"), rs.getString("name"), rs.getInt("age")));
+            }
+        }
+        return list;
+    }
+}
+
+class View {
+    private Scanner sc = new Scanner(System.in);
+    public int getMenuOption() {
+        System.out.println("\n1. Add Student\n2. Update Student\n3. Delete Student\n4. List Students\n5. Exit");
+        System.out.print("Choose: ");
+        return sc.nextInt();
+    }
+    public Student getStudentDetails() {
+        System.out.print("Enter id (0 if new): ");
+        int id = sc.nextInt();
+        sc.nextLine();
+        System.out.print("Enter name: ");
+        String name = sc.nextLine();
+        System.out.print("Enter age: ");
+        int age = sc.nextInt();
+        return new Student(id, name, age);
+    }
+    public void showStudents(List<Student> students) {
+        System.out.println("\nStudents:");
+        for (Student s : students) System.out.println(s);
+    }
+    public int getStudentId() {
+        System.out.print("Enter student id: ");
+        return sc.nextInt();
+    }
+}
+
+class StudentController {
+    private StudentDAO dao = new StudentDAO();
+    private View view = new View();
+    public void run() throws SQLException {
+        while (true) {
+            int choice = view.getMenuOption();
+            switch (choice) {
+                case 1 -> dao.addStudent(view.getStudentDetails());
+                case 2 -> dao.updateStudent(view.getStudentDetails());
+                case 3 -> dao.deleteStudent(view.getStudentId());
+                case 4 -> view.showStudents(dao.getAllStudents());
+                case 5 -> { System.out.println("Exiting..."); return; }
+                default -> System.out.println("Invalid option!");
+            }
+        }
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        try {
+            Connection conn = DBConnection.getConnection();
+            System.out.println("Connected to MySQL successfully!");
+            ProductDAO productDAO = new ProductDAO();
+            Product p1 = new Product(0, "Laptop", 75000);
+            productDAO.addProduct(p1);
+            List<Product> products = productDAO.getAllProducts();
+            System.out.println("Products in DB:");
+            products.forEach(System.out::println);
+            StudentController controller = new StudentController();
+            controller.run();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+}
